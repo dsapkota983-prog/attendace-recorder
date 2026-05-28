@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Workshop Staff Manager</title>
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    
+    <!-- Tailwind v4 -->
+    <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+    <!-- SheetJS for Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <style type="text/tailwindcss">
+        @theme {
+            --color-primary: #3b82f6;
+            --color-primary-dark: #2563eb;
+        }
+        body { font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .tab-active { @apply border-b-2 border-primary text-primary font-semibold; }
+        .tab-inactive { @apply text-gray-500 hover:text-gray-700 border-b-2 border-transparent; }
+        .glass-panel { @apply bg-white shadow-sm border border-slate-100 rounded-2xl; }
+        .btn { @apply px-4 py-3 rounded-xl font-semibold transition-transform active:scale-95 flex items-center justify-center gap-2; }
+        .btn-primary { @apply bg-primary text-white shadow-md shadow-primary/20 hover:bg-primary-dark; }
+        .btn-outline { @apply border-2 border-slate-200 hover:bg-slate-50 text-slate-700 bg-white; }
+        .btn-danger { @apply bg-red-50 text-red-600 hover:bg-red-100 border border-red-100; }
+        .input { @apply w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none text-base; }
+        .time-input { @apply px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none focus:border-primary text-center; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-6">
+    <!-- Header -->
+    <header class="bg-white sticky top-0 z-20 shadow-sm">
+        <div class="max-w-md mx-auto px-4 py-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+                <h1 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Staff Manager
+                </h1>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.openMonthSetup()" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600 transition-colors shadow-sm border border-slate-200" title="Month Setup">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg>
+                    </button>
+                    <div id="current-bs-date" class="text-sm font-bold text-primary bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                        <!-- Date inserted by JS -->
+                    </div>
+                </div>
+            </div>
+            <div class="flex mt-2">
+                <button onclick="app.switchTab('tracker')" id="tab-tracker" class="flex-1 pb-2 text-center tab-active transition-colors">Daily Track</button>
+                <button onclick="app.switchTab('staff')" id="tab-staff" class="flex-1 pb-2 text-center tab-inactive transition-colors">Staff</button>
+                <button onclick="app.switchTab('ledger')" id="tab-ledger" class="flex-1 pb-2 text-center tab-inactive transition-colors">Ledger</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4" id="main-content">
+        <!-- Tracker Tab -->
+        <section id="view-tracker" class="block animate-fade-in relative">
+            <div class="glass-panel p-4 mb-4 sticky z-10 shadow-md border-primary/20 bg-white/95 backdrop-blur-sm" style="top: 104px;" id="date-header-panel">
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="app.changeDate(-1)" class="p-3 bg-slate-50 hover:bg-slate-100 rounded-full text-slate-600 transition-colors shadow-sm border border-slate-200 active:scale-90">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    
+                    <div class="text-center px-2">
+                        <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1" id="dh-weekday">Today is ...</div>
+                        <button onclick="app.openCalendarPicker()" class="text-xl font-black text-primary hover:underline active:opacity-70 transition-opacity" id="dh-date-str">...</button>
+                    </div>
+                    
+                    <button onclick="app.changeDate(1)" class="p-3 bg-slate-50 hover:bg-slate-100 rounded-full text-slate-600 transition-colors shadow-sm border border-slate-200 active:scale-90">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+                
+                <label class="flex items-center justify-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-100 transition-colors">
+                    <input type="checkbox" id="public-holiday" class="w-5 h-5 rounded text-primary border-gray-300 focus:ring-primary" onchange="app.onHolidayToggle()">
+                    <span class="text-sm font-bold text-slate-700">Mark as Public Holiday</span>
+                </label>
+            </div>
+            
+            <div id="tracker-saturday-warning" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-medium flex items-center gap-2 shadow-sm">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                Sunday/Holiday! All work counts as 100% Overtime.
+            </div>
+
+            <button onclick="app.fillAllStandard()" class="btn btn-outline w-full mb-4">
+                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Fill All 09:00 - 17:00
+            </button>
+            
+            <div id="tracker-list" class="space-y-4">
+                <!-- Dynamically populated -->
+            </div>
+            <div id="tracker-empty" class="hidden text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300">
+                <p class="text-slate-500 font-medium mb-3">No staff members found.</p>
+                <button onclick="app.switchTab('staff')" class="btn btn-primary mx-auto py-2! px-6!">Add Staff</button>
+            </div>
+        </section>
+
+        <!-- Staff Tab -->
+        <section id="view-staff" class="hidden animate-fade-in">
+            <div class="glass-panel p-5 mb-6">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2" id="staff-form-title">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+                    Add New Worker
+                </h2>
+                <form id="staff-form" class="space-y-4" onsubmit="app.handleStaffSubmit(event)">
+                    <input type="hidden" id="staff-id">
+                    <div class="flex items-center gap-4 mb-2">
+                        <div class="flex-shrink-0 relative w-16 h-16 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden cursor-pointer hover:bg-slate-50 transition-colors group" onclick="document.getElementById('staff-photo-input').click()">
+                            <input type="file" id="staff-photo-input" accept="image/*" class="hidden" onchange="app.handlePhotoSelect(event)">
+                            <img id="staff-photo-preview" src="" class="absolute inset-0 w-full h-full object-cover hidden">
+                            <svg class="w-6 h-6 text-slate-400 group-hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                            <input type="text" id="staff-name" required class="input py-2" placeholder="e.g. Ramesh Thapa">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Monthly Base Salary (NPR)</label>
+                        <input type="number" id="staff-base" required min="0" class="input" placeholder="e.g. 20000" oninput="app.updatePreviewRate()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Overtime Rate (NPR/hr)</label>
+                        <input type="number" id="staff-ot" required min="0" class="input" placeholder="e.g. 150">
+                    </div>
+                    <div class="bg-blue-50 text-primary-dark p-4 rounded-xl text-sm border border-blue-100 flex justify-between items-center shadow-inner">
+                        <span class="font-medium">Calculated Hr Rate</span>
+                        <div class="text-right">
+                            <div class="font-bold text-lg" id="staff-preview-rate">Rs.0</div>
+                            <div class="text-[10px] text-blue-600/70 opacity-80">(Base / 30 / 8)</div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" class="btn btn-outline flex-1 hidden" id="staff-cancel-btn" onclick="app.resetStaffForm()">Cancel</button>
+                        <button type="submit" class="btn btn-primary flex-1" id="staff-submit-btn">Save Worker</button>
+                    </div>
+                </form>
+            </div>
+
+            <h3 class="font-bold text-slate-800 mb-3 px-1">Current Staff</h3>
+            <div id="staff-list" class="space-y-3">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+
+        <!-- Ledger Tab -->
+        <section id="view-ledger" class="hidden animate-fade-in">
+            <div class="bg-primary text-white p-6 rounded-2xl shadow-lg mb-6 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-32 h-32 bg-white opacity-10 rounded-full blur-xl pointer-events-none"></div>
+                
+                <h2 class="text-white/80 font-medium mb-2 text-sm">Select Month (BS)</h2>
+                <div class="flex gap-2">
+                    <select id="ledger-bs-year" class="bg-white/10 border border-white/20 text-white w-full rounded-xl px-4 py-3 outline-none focus:bg-white/20 transition-all flex-1" onchange="app.renderLedger()"></select>
+                    <select id="ledger-bs-month" class="bg-white/10 border border-white/20 text-white w-full rounded-xl px-4 py-3 outline-none focus:bg-white/20 transition-all flex-1" onchange="app.renderLedger()"></select>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-end mb-4 px-1">
+                <h3 class="font-bold text-slate-800">Monthly Ledger</h3>
+                <span class="text-xs font-semibold text-slate-500 bg-slate-200 px-2 py-1 rounded-md" id="ledger-count">0 records</span>
+            </div>
+
+            <div id="ledger-list" class="space-y-4 mb-6">
+                <!-- Dynamically populated -->
+            </div>
+
+            <button onclick="app.exportExcel()" class="btn btn-primary w-full shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                Download Excel (.xlsx)
+            </button>
+            <div class="text-center mt-3 text-xs text-slate-400">Includes Base Salary + OT - Undertime</div>
+        </section>
+
+        <!-- Worker Profile Tab -->
+        <section id="view-profile" class="hidden animate-fade-in">
+            <div class="flex items-center gap-3 mb-4">
+                <button onclick="app.switchTab('ledger')" class="p-2 bg-white hover:bg-slate-100 rounded-xl shadow-sm border border-slate-200 transition-colors text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                </button>
+                <div id="profile-avatar-container" class="w-12 h-12 flex-shrink-0"></div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800" id="profile-name">Worker Name</h2>
+                    <div class="text-sm text-slate-500" id="profile-month">Month</div>
+                </div>
+            </div>
+
+            <!-- Stats grid -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="glass-panel p-4 pb-3 flex flex-col justify-between">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Days Worked</div>
+                    <div class="text-2xl font-black text-slate-700" id="profile-days-worked">0</div>
+                </div>
+                <div class="glass-panel p-4 pb-3 flex flex-col justify-between border-b-4 border-orange-400">
+                    <div class="text-[10px] font-bold text-orange-400 uppercase tracking-widest mb-1">Total OT</div>
+                    <div class="text-2xl font-black text-orange-600" id="profile-total-ot">0 <span class="text-sm font-medium opacity-70 border-none">hrs</span></div>
+                </div>
+            </div>
+
+            <div class="glass-panel overflow-hidden mb-4 border border-slate-200">
+                <div class="bg-primary/5 p-4 flex justify-between items-center">
+                    <span class="font-bold text-sm text-slate-700">Final Salary</span>
+                    <span class="font-black text-2xl text-primary" id="profile-final-salary">NPR 0</span>
+                </div>
+                <div class="p-3 bg-slate-50 flex items-center justify-between text-xs font-medium text-slate-500 border-t border-slate-200">
+                    <div>Punctuality (≤09:00): <span class="font-bold text-green-600" id="profile-punctuality">0%</span></div>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-slate-800 mb-3 px-1">Attendance Calendar</h3>
+            <div class="glass-panel p-4 mb-5">
+                <div class="grid grid-cols-7 gap-1 mb-2">
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">S</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">M</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">T</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">W</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">T</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">F</div>
+                    <div class="text-center text-[9px] font-bold text-slate-400 uppercase">S</div>
+                </div>
+                <div id="profile-cal-grid" class="grid grid-cols-7 gap-1 text-[10px] font-bold"></div>
+                <div class="mt-3 flex items-center justify-center gap-4 text-[10px] text-slate-500 font-medium">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span> Present</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> Absent</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-400"></span> Off</span>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-slate-800 mb-3 px-1 flex justify-between items-end">
+                <span>Detailed Log</span>
+                <span class="text-xs font-normal text-slate-500" id="profile-log-target">Target Month</span>
+            </h3>
+            <div class="glass-panel overflow-hidden mb-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 tracking-wider">
+                            <tr>
+                                <th class="p-3 font-bold border-r border-slate-100">Date</th>
+                                <th class="p-3 font-bold text-center">In</th>
+                                <th class="p-3 font-bold text-center border-r border-slate-100">Out</th>
+                                <th class="p-3 font-bold text-right">OT</th>
+                                <th class="p-3 font-bold text-right text-red-500">UT</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profile-log-table" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <button id="profile-export-btn" class="btn bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-700 w-full shadow-sm mb-4">
+                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg>
+                Download Report (.xlsx)
+            </button>
+        </section>
+    </main>
+
+    <!-- Calendar Modal -->
+    <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-[24px] shadow-2xl overflow-hidden animate-fade-in relative flex flex-col max-h-[90vh]">
+            <div class="bg-primary p-5 pb-6 text-white text-center relative">
+                <button onclick="app.closeCalendarPicker()" class="absolute right-4 top-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-colors active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                <div class="flex items-center justify-between mx-8 mb-2">
+                    <button onclick="app.changeMonth(-1)" class="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors flex items-center justify-center leading-none">&lt;</button>
+                    <div class="text-sm font-medium text-blue-100" id="cal-month-year">...</div>
+                    <button onclick="app.changeMonth(1)" class="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors flex items-center justify-center leading-none">&gt;</button>
+                </div>
+                <div class="text-2xl font-black" id="cal-current-date">Select Date</div>
+            </div>
+            
+            <div class="p-5 flex-1 overflow-y-auto">
+                <div class="grid grid-cols-7 gap-2 mb-2">
+                    <div class="text-center text-[10px] font-bold text-red-500 uppercase tracking-widest">Su</div>
+                    <div class="text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">Mo</div>
+                    <div class="text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">Tu</div>
+                    <div class="text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">We</div>
+                    <div class="text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">Th</div>
+                    <div class="text-center text-[10px] font-bold text-slate-500 uppercase tracking-widest">Fr</div>
+                    <div class="text-center text-[10px] font-bold text-red-500 uppercase tracking-widest">Sa</div>
+                </div>
+                <div id="cal-grid" class="grid grid-cols-7 gap-2">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Month Setup Modal -->
+    <div id="setup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-[24px] shadow-2xl overflow-hidden animate-fade-in relative flex flex-col">
+            <div class="bg-slate-800 p-5 text-white">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    Month Setup
+                </h2>
+                <p class="text-slate-400 text-xs mt-1">Manually configure specific month details.</p>
+            </div>
+            <form id="setup-form" class="p-5 space-y-4" onsubmit="app.saveMonthSetup(event)">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Year (BS)</label>
+                        <input type="number" id="setup-year" required class="input py-2" value="2082" onchange="app.updateSetupDefaults()">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Month</label>
+                        <select id="setup-month" class="input py-2" onchange="app.updateSetupDefaults()">
+                            <option value="1">Baisakh</option>
+                            <option value="2">Jestha</option>
+                            <option value="3">Ashadh</option>
+                            <option value="4">Shrawan</option>
+                            <option value="5">Bhadra</option>
+                            <option value="6">Ashwin</option>
+                            <option value="7">Kartik</option>
+                            <option value="8">Mangsir</option>
+                            <option value="9">Poush</option>
+                            <option value="10">Magh</option>
+                            <option value="11">Falgun</option>
+                            <option value="12">Chaitra</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Total Days in Month</label>
+                    <input type="number" id="setup-days" required min="28" max="32" class="input" placeholder="e.g. 31">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Starting Day</label>
+                    <select id="setup-start-day" class="input">
+                        <option value="0">Sunday</option>
+                        <option value="1">Monday</option>
+                        <option value="2">Tuesday</option>
+                        <option value="3">Wednesday</option>
+                        <option value="4">Thursday</option>
+                        <option value="5">Friday</option>
+                        <option value="6">Saturday</option>
+                    </select>
+                </div>
+                <div class="flex flex-col gap-2 pt-2">
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.closeMonthSetup()" class="btn btn-outline flex-1">Cancel</button>
+                        <button type="submit" class="btn btn-primary flex-1">Save Config</button>
+                    </div>
+                    <button type="button" onclick="app.deleteMonthSetup()" id="setup-delete-btn" class="text-xs text-red-500 font-bold hover:underline py-2 hidden">Delete Custom Configuration for this Month</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').then((reg) => {
+                    console.log('SW Registered!', reg);
+                }).catch((err) => {
+                    console.error('SW Registration failing', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
